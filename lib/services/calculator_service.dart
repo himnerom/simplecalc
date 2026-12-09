@@ -126,7 +126,7 @@ class CalculatorService with ChangeNotifier {
 
     /// Handles nb1/0
     if (operator == '/' && removeTrailingZeros(nb2) == '0') {
-      currentDisplay = 'Not a number';
+      currentDisplay = 'NaN';
       operationState = OperationState.eq;
       return;
     }
