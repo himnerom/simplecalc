@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_slidable/flutter_slidable.dart';
 import 'package:provider/provider.dart';
 
 import 'package:simple_calculator/services/calculator_service.dart';
+import 'package:simple_calculator/services/clipboard_service.dart';
 import 'package:simple_calculator/services/screen_service.dart';
 import 'package:simple_calculator/services/shape_service.dart';
 import 'package:simple_calculator/services/themes_service.dart';
@@ -9,7 +11,7 @@ import 'package:simple_calculator/services/themes_service.dart';
 class CalcDrawerHistory extends StatelessWidget {
   const CalcDrawerHistory({super.key});
 
-  static const double maxWidth = 280;
+  static const double maxWidth = 310;
 
   /// Same symbols as the on-screen buttons
   static String operatorSymbol(String operator) => switch (operator) {
@@ -72,14 +74,9 @@ class CalcDrawerHistory extends StatelessWidget {
                     color: theme.btn2BackgroundColor,
                   ),
                   Expanded(
-                    child: ListView.separated(
+                    child: ListView.builder(
                       padding: EdgeInsets.zero,
                       itemCount: history.length,
-                      separatorBuilder: (context, idx) => Container(
-                        height: 1.5 * contentFactor,
-                        width: double.infinity,
-                        color: theme.resBorderColor,
-                      ),
                       itemBuilder: (context, idx) {
                         final HistoryEntry entry = history[idx];
                         final TextStyle calcStyle = TextStyle(
@@ -88,57 +85,130 @@ class CalcDrawerHistory extends StatelessWidget {
                           fontWeight: FontWeight.w600,
                         );
 
-                        return Padding(
-                          padding: EdgeInsets.symmetric(
-                            horizontal: 24 * contentFactor,
-                            vertical: 10 * contentFactor,
-                          ),
-                          child: Row(
-                            children: [
-                              /// Calculation
-                              Flexible(
-                                child: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.end,
-                                  mainAxisSize: MainAxisSize.min,
-                                  children: [
-                                    Text(
-                                      ' ${entry.nb1}',
-                                      maxLines: 1,
-                                      overflow: TextOverflow.ellipsis,
-                                      style: calcStyle,
-                                    ),
-                                    Text(
-                                      '${operatorSymbol(entry.operator)}${entry.nb2}',
-                                      maxLines: 1,
-                                      overflow: TextOverflow.ellipsis,
-                                      style: calcStyle,
-                                    ),
-                                  ],
-                                ),
-                              ),
-                              SizedBox(width: 16 * contentFactor),
-
-                              /// Result
-                              Expanded(
-                                flex: 2,
-                                child: Align(
-                                  alignment: Alignment.centerRight,
-                                  child: FittedBox(
-                                    fit: BoxFit.scaleDown,
-                                    child: Text(
+                        return Column(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Slidable(
+                              key: ObjectKey(entry),
+                              endActionPane: ActionPane(
+                                motion: const ScrollMotion(),
+                                children: [
+                                  /// Copy result
+                                  SlidableAction(
+                                    onPressed: (_) => ClipboardService.copy(
+                                      context,
                                       entry.result,
-                                      maxLines: 1,
-                                      style: TextStyle(
-                                        color: theme.resTextColor,
-                                        fontSize: 28 * contentFactor,
-                                        fontWeight: FontWeight.w800,
-                                      ),
                                     ),
+                                    backgroundColor: theme.btn1BackgroundColor,
+                                    foregroundColor: theme.btn1TextColor,
+                                    icon: Icons.copy_rounded,
+                                  ),
+
+                                  /// Remove row
+                                  CustomSlidableAction(
+                                    onPressed: (_) {
+                                      context
+                                          .read<CalculatorService>()
+                                          .removeFromHistory(idx);
+                                      if (history.length <= 1) {
+                                        Navigator.of(context).pop();
+                                      }
+                                    },
+                                    backgroundColor: theme.btn2BackgroundColor,
+                                    foregroundColor: theme.btn2TextColor,
+                                    child: Stack(
+                                      alignment: Alignment.center,
+                                      children: [
+                                        const Icon(Icons.content_paste_rounded),
+                                        Padding(
+                                          padding: const EdgeInsets.only(
+                                            top: 4,
+                                          ),
+                                          child: Icon(
+                                            Icons.close_rounded,
+                                            size: 12,
+                                            color: theme.btn2TextColor,
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                ],
+                              ),
+                              child: InkWell(
+                                splashFactory: NoSplash.splashFactory,
+                                highlightColor: theme.secondaryColor
+                                    .withOpacity(0.1),
+                                onLongPress: () => ClipboardService.copy(
+                                  context,
+                                  entry.result,
+                                ),
+                                child: Padding(
+                                  padding: EdgeInsets.symmetric(
+                                    horizontal: 24 * contentFactor,
+                                    vertical: 10 * contentFactor,
+                                  ),
+                                  child: Row(
+                                    mainAxisAlignment:
+                                        MainAxisAlignment.spaceBetween,
+                                    children: [
+                                      /// Calculation
+                                      Flexible(
+                                        child: Column(
+                                          crossAxisAlignment:
+                                              CrossAxisAlignment.start,
+                                          mainAxisSize: MainAxisSize.min,
+                                          children: [
+                                            Text(
+                                              ' ${entry.nb1}',
+                                              maxLines: 1,
+                                              overflow: TextOverflow.ellipsis,
+                                              style: calcStyle,
+                                            ),
+                                            Text(
+                                              '${operatorSymbol(entry.operator)}${entry.nb2}',
+                                              maxLines: 1,
+                                              overflow: TextOverflow.ellipsis,
+                                              style: calcStyle,
+                                            ),
+                                          ],
+                                        ),
+                                      ),
+                                      SizedBox(width: 16 * contentFactor),
+
+                                      /// Result
+                                      Expanded(
+                                        flex: 2,
+                                        child: Align(
+                                          alignment: Alignment.centerRight,
+                                          child: FittedBox(
+                                            fit: BoxFit.scaleDown,
+                                            alignment: Alignment.centerRight,
+                                            child: Text(
+                                              entry.result,
+                                              maxLines: 1,
+                                              style: TextStyle(
+                                                color: theme.resTextColor,
+                                                fontSize: 28 * contentFactor,
+                                                fontWeight: FontWeight.w800,
+                                              ),
+                                            ),
+                                          ),
+                                        ),
+                                      ),
+                                    ],
                                   ),
                                 ),
                               ),
-                            ],
-                          ),
+                            ),
+
+                            /// Underline, also below the last row
+                            Container(
+                              height: 1.5 * contentFactor,
+                              width: double.infinity,
+                              color: theme.resBorderColor,
+                            ),
+                          ],
                         );
                       },
                     ),

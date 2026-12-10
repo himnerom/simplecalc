@@ -72,6 +72,19 @@ void main() {
       expect(calc.history.first.result, '41');
     });
 
+    test('removes one row and persists it', () {
+      calc.pushDigit('1');
+      calc.pushOperator('+');
+      calc.pushDigit('1');
+      calc.pushOperator('+');
+      calc.pushDigit('2');
+      calc.pushEqual();
+
+      calc.removeFromHistory(0);
+      expect(calc.history.map((e) => e.encode()), ['1 + 1 2']);
+      expect(CalculatorService().history.map((e) => e.encode()), ['1 + 1 2']);
+    });
+
     test('is persisted and reloaded', () {
       calc.pushDigit('3');
       calc.pushOperator('*');

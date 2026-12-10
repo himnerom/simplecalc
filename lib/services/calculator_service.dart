@@ -127,6 +127,16 @@ class CalculatorService with ChangeNotifier {
       _history = _history.sublist(0, maxHistoryLength);
     }
 
+    _saveHistory();
+  }
+
+  void removeFromHistory(int index) {
+    _history.removeAt(index);
+    _saveHistory();
+    notifyListeners();
+  }
+
+  void _saveHistory() {
     SharedPreferencesService.setValue(
       SharedPreferencesService.historyKey,
       _history.map((e) => e.encode()).toList(),
