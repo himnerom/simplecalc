@@ -86,6 +86,7 @@ class CalcDrawerHistory extends StatelessWidget {
                         );
 
                         return Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
                           mainAxisSize: MainAxisSize.min,
                           children: [
                             Slidable(
@@ -148,55 +149,37 @@ class CalcDrawerHistory extends StatelessWidget {
                                     horizontal: 24 * contentFactor,
                                     vertical: 10 * contentFactor,
                                   ),
-                                  child: Row(
-                                    mainAxisAlignment:
-                                        MainAxisAlignment.spaceBetween,
-                                    children: [
-                                      /// Calculation
-                                      Flexible(
-                                        child: Column(
-                                          crossAxisAlignment:
-                                              CrossAxisAlignment.start,
-                                          mainAxisSize: MainAxisSize.min,
-                                          children: [
-                                            Text(
-                                              ' ${entry.nb1}',
-                                              maxLines: 1,
-                                              overflow: TextOverflow.ellipsis,
-                                              style: calcStyle,
-                                            ),
-                                            Text(
-                                              '${operatorSymbol(entry.operator)}${entry.nb2}',
-                                              maxLines: 1,
-                                              overflow: TextOverflow.ellipsis,
-                                              style: calcStyle,
-                                            ),
-                                          ],
+                                  child: SizedBox(
+                                    width: double.infinity,
+                                    child: Column(
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.end,
+                                      mainAxisSize: MainAxisSize.min,
+                                      children: [
+                                        /// Calculation
+                                        Text(
+                                          '${entry.nb1} ${operatorSymbol(entry.operator)} ${entry.nb2}',
+                                          maxLines: 1,
+                                          overflow: TextOverflow.ellipsis,
+                                          style: calcStyle,
                                         ),
-                                      ),
-                                      SizedBox(width: 16 * contentFactor),
 
-                                      /// Result
-                                      Expanded(
-                                        flex: 2,
-                                        child: Align(
+                                        /// Result
+                                        FittedBox(
+                                          fit: BoxFit.scaleDown,
                                           alignment: Alignment.centerRight,
-                                          child: FittedBox(
-                                            fit: BoxFit.scaleDown,
-                                            alignment: Alignment.centerRight,
-                                            child: Text(
-                                              entry.result,
-                                              maxLines: 1,
-                                              style: TextStyle(
-                                                color: theme.resTextColor,
-                                                fontSize: 28 * contentFactor,
-                                                fontWeight: FontWeight.w800,
-                                              ),
+                                          child: Text(
+                                            entry.result,
+                                            maxLines: 1,
+                                            style: TextStyle(
+                                              color: theme.resTextColor,
+                                              fontSize: 28 * contentFactor,
+                                              fontWeight: FontWeight.w800,
                                             ),
                                           ),
                                         ),
-                                      ),
-                                    ],
+                                      ],
+                                    ),
                                   ),
                                 ),
                               ),
