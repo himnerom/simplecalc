@@ -6,6 +6,7 @@ class SharedPreferencesService {
   static const brightnessGreyKey = 'brightness_grey_key'; // String
   static const desktopWindowWidthKey = 'desktop_window_width_key'; // double
   static const desktopWindowHeightKey = 'desktop_window_height_key'; // double
+  static const historyKey = 'history_key'; // List<String>
 
   static late final SharedPreferences _p;
 
@@ -18,6 +19,7 @@ class SharedPreferencesService {
   static double? getDouble(String key) => _p.getDouble(key);
   static int? getInt(String key) => _p.getInt(key);
   static String? getString(String key) => _p.getString(key);
+  static List<String>? getStringList(String key) => _p.getStringList(key);
 
   static Future<bool> setValue(String key, dynamic content) async {
     if (content is String) {

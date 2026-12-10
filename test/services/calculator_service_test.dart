@@ -1,7 +1,9 @@
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:simple_calculator/services/calculator_service.dart';
+import 'package:simple_calculator/services/shared_preferences_service.dart';
 
 KeyDownEvent _keyDown(
   LogicalKeyboardKey logicalKey, {
@@ -19,8 +21,66 @@ KeyDownEvent _keyDown(
 void main() {
   late CalculatorService calc;
 
-  setUp(() {
+  setUpAll(() async {
+    SharedPreferences.setMockInitialValues({});
+    await SharedPreferencesService.init();
+  });
+
+  setUp(() async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.clear();
     calc = CalculatorService();
+  });
+
+  group('history', () {
+    test('starts empty', () {
+      expect(calc.history, isEmpty);
+    });
+
+    test('chained operations make one row per calculation, newest first', () {
+      calc.pushDigit('1');
+      calc.pushOperator('+');
+      calc.pushDigit('1');
+      calc.pushOperator('+');
+      calc.pushDigit('2');
+      calc.pushEqual();
+
+      expect(calc.history.map((e) => e.encode()), ['2 + 2 4', '1 + 1 2']);
+    });
+
+    test('equal without an operator is not recorded', () {
+      calc.pushDigit('5');
+      calc.pushEqual();
+      expect(calc.history, isEmpty);
+    });
+
+    test('division by zero is recorded as NaN', () {
+      calc.pushDigit('1');
+      calc.pushOperator('/');
+      calc.pushDigit('0');
+      calc.pushEqual();
+      expect(calc.history.single.result, 'NaN');
+    });
+
+    test('keeps at most 30 entries', () {
+      calc.pushDigit('1');
+      calc.pushOperator('+');
+      for (int i = 0; i < 40; i++) {
+        calc.pushEqual();
+      }
+      expect(calc.history.length, CalculatorService.maxHistoryLength);
+      expect(calc.history.first.result, '41');
+    });
+
+    test('is persisted and reloaded', () {
+      calc.pushDigit('3');
+      calc.pushOperator('*');
+      calc.pushDigit('4');
+      calc.pushEqual();
+
+      final reloaded = CalculatorService();
+      expect(reloaded.history.single.encode(), '3 * 4 12');
+    });
   });
 
   group('initial state', () {
@@ -212,7 +272,10 @@ void main() {
 
   group('push (keyboard)', () {
     test('digit characters push a digit', () {
-      expect(calc.push(_keyDown(LogicalKeyboardKey.digit7, character: '7')), isTrue);
+      expect(
+        calc.push(_keyDown(LogicalKeyboardKey.digit7, character: '7')),
+        isTrue,
+      );
       expect(calc.currentDisplay, '7');
     });
 

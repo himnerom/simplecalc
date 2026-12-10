@@ -1,10 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import 'package:simple_calculator/services/calculator_service.dart';
 import 'package:simple_calculator/services/screen_service.dart';
 import 'package:simple_calculator/services/shape_service.dart';
 import 'package:simple_calculator/services/themes_service.dart';
 import 'package:simple_calculator/widgets/calc_button.dart';
+import 'package:simple_calculator/widgets/calc_drawer_history.dart';
 import 'package:simple_calculator/widgets/calc_drawer_theme.dart';
 
 class CalcDrawer extends StatelessWidget {
@@ -21,6 +23,10 @@ class CalcDrawer extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = context.watch<ThemesService>().theme;
     final double borderRadius = context.watch<ShapeService>().borderRadius;
+    final bool hasHistory = context
+        .watch<CalculatorService>()
+        .history
+        .isNotEmpty;
 
     final screen = ScreenService(context);
     final double width = screen.layoutSize * 0.18;
@@ -51,6 +57,35 @@ class CalcDrawer extends StatelessWidget {
                   ),
                 ),
               ),
+              SizedBox(height: spacing / 2),
+
+              /// History
+              if (hasHistory) ...[
+                Padding(
+                  padding: EdgeInsetsGeometry.symmetric(
+                    horizontal: spacing / 2,
+                  ),
+                  child: AspectRatio(
+                    aspectRatio: 1,
+                    child: CalcButton(
+                      backgroundColor: theme.btn1BackgroundColor.withOpacity(0),
+                      padding: spacing / 3,
+                      onTap: () {
+                        showDialog(
+                          context: context,
+                          builder: (BuildContext context) =>
+                              const CalcDrawerHistory(),
+                        );
+                      },
+                      child: Icon(
+                        Icons.assignment_rounded,
+                        color: theme.btn2BackgroundColor,
+                      ),
+                    ),
+                  ),
+                ),
+                SizedBox(height: spacing / 2),
+              ],
               SizedBox(height: spacing / 2),
               Padding(
                 padding: EdgeInsetsGeometry.symmetric(horizontal: spacing / 2),

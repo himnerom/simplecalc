@@ -1,14 +1,56 @@
 import 'dart:async';
 
 import 'package:flutter/foundation.dart';
-import 'package:decimal/decimal.dart';
 import 'package:flutter/services.dart';
+import 'package:decimal/decimal.dart';
+
+import 'package:simple_calculator/services/shared_preferences_service.dart';
 
 /// Enum to know the state of the operation
 /// States normal lifecycle (no AC): nb1 -> ope -> nb2 -> eq -> nb1
 enum OperationState { nb1, ope, nb2, eq }
 
+/// One past calculation, e.g. nb1: '1', operator: '+', nb2: '1', result: '2'
+class HistoryEntry {
+  const HistoryEntry({
+    required this.nb1,
+    required this.operator,
+    required this.nb2,
+    required this.result,
+  });
+
+  final String nb1;
+  final String operator;
+  final String nb2;
+  final String result;
+
+  /// Stored as 'nb1 operator nb2 result', none of them containing a space
+  String encode() => '$nb1 $operator $nb2 $result';
+
+  static HistoryEntry? decode(String s) {
+    final parts = s.split(' ');
+    if (parts.length != 4) {
+      return null;
+    }
+    return HistoryEntry(
+      nb1: parts[0],
+      operator: parts[1],
+      nb2: parts[2],
+      result: parts[3],
+    );
+  }
+}
+
 class CalculatorService with ChangeNotifier {
+  CalculatorService() {
+    _history =
+        SharedPreferencesService.getStringList(
+          SharedPreferencesService.historyKey,
+        )?.map(HistoryEntry.decode).nonNulls.toList() ??
+        [];
+  }
+
+  static const int maxHistoryLength = 30;
   static const String possibleOperators = '+-*/';
   static const String possibleDigits = '0123456789';
 
@@ -60,6 +102,41 @@ class CalculatorService with ChangeNotifier {
   void dispose() {
     _pressedKeyTimer?.cancel();
     super.dispose();
+  }
+
+  /// Past calculations, newest first
+  List<HistoryEntry> get history => List.unmodifiable(_history);
+  List<HistoryEntry> _history = [];
+
+  void _addToHistory(String result) {
+    /// e.g. '5 =' without any operator typed, nothing worth remembering
+    if (operationState == OperationState.nb1) {
+      return;
+    }
+
+    _history.insert(
+      0,
+      HistoryEntry(
+        nb1: _formatOperand(nb1),
+        operator: operator,
+        nb2: _formatOperand(nb2),
+        result: result,
+      ),
+    );
+    if (_history.length > maxHistoryLength) {
+      _history = _history.sublist(0, maxHistoryLength);
+    }
+
+    SharedPreferencesService.setValue(
+      SharedPreferencesService.historyKey,
+      _history.map((e) => e.encode()).toList(),
+    );
+  }
+
+  /// nb1/nb2 can be raw (e.g. '1.' or a 1024 digits division result)
+  static String _formatOperand(String nb) {
+    final Decimal? d = Decimal.tryParse(nb);
+    return d == null ? nb : formatForDisplay(d);
   }
 
   String get currentDisplay => _currentDisplay;
@@ -123,6 +200,7 @@ class CalculatorService with ChangeNotifier {
 
     /// Handles nb1/0
     if (operator == '/' && removeTrailingZeros(nb2) == '0') {
+      _addToHistory('NaN');
       currentDisplay = 'NaN';
       operationState = OperationState.eq;
       return;
@@ -147,8 +225,11 @@ class CalculatorService with ChangeNotifier {
         break;
     }
 
+    final String formatted = formatForDisplay(res);
+    _addToHistory(formatted);
+
     nb1 = res.toString();
-    currentDisplay = formatForDisplay(res);
+    currentDisplay = formatted;
     operationState = OperationState.eq;
   }
 
