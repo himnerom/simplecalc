@@ -57,10 +57,10 @@ class CalcDrawer extends StatelessWidget {
                   ),
                 ),
               ),
-              SizedBox(height: spacing / 2),
 
               /// History
               if (hasHistory) ...[
+                SizedBox(height: spacing / 2),
                 Padding(
                   padding: EdgeInsetsGeometry.symmetric(
                     horizontal: spacing / 2,
@@ -84,7 +84,6 @@ class CalcDrawer extends StatelessWidget {
                     ),
                   ),
                 ),
-                SizedBox(height: spacing / 2),
               ],
               SizedBox(height: spacing / 2),
               Padding(
