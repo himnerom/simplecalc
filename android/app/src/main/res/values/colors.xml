@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Matches the app icon background (Bluwy theme backgroundColor) -->
+    <color name="splash_background">#C9DAF8</color>
+</resources>
