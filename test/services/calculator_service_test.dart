@@ -32,6 +32,96 @@ void main() {
     calc = CalculatorService();
   });
 
+  /// Types a space-separated sequence, '<' being remove
+  void type(String keys) {
+    for (final k in keys.split(' ')) {
+      if (CalculatorService.possibleDigits.contains(k)) {
+        calc.pushDigit(k);
+      } else if (CalculatorService.possibleOperators.contains(k)) {
+        calc.pushOperator(k);
+      } else if (k == '=') {
+        calc.pushEqual();
+      } else if (k == ',') {
+        calc.pushComma();
+      } else if (k == '<') {
+        calc.pushRemove();
+      }
+    }
+  }
+
+  List<String> history() => calc.history.map((e) => e.encode()).toList();
+
+  group('edge cases', () {
+    test('equal on a lone number does nothing', () {
+      type('9 = =');
+      expect(calc.currentDisplay, '9');
+      expect(history(), isEmpty);
+    });
+
+    test('removing down to a lone minus gives 0 instead of crashing', () {
+      type('1 - 5 = <');
+      expect(calc.currentDisplay, '0');
+      type('+ 2 =');
+      expect(calc.currentDisplay, '2');
+    });
+
+    test('removing the whole second number waits for it again', () {
+      type('9 + 2 < =');
+      expect(calc.currentDisplay, '0');
+      expect(calc.operationState, OperationState.ope);
+      expect(history(), isEmpty);
+      type('3 =');
+      expect(calc.currentDisplay, '12');
+      expect(history(), ['9 + 3 12']);
+    });
+
+    test('typing 0 as the second number still computes', () {
+      type('9 + 0 =');
+      expect(calc.currentDisplay, '9');
+      expect(history(), ['9 + 0 9']);
+    });
+
+    test('comma after a result starts a fresh number', () {
+      type('1 + 1 = , 5');
+      expect(calc.currentDisplay, '0.5');
+      type('=');
+      expect(calc.currentDisplay, '0.5');
+      expect(history(), ['1 + 1 2']);
+    });
+
+    test('equal after editing a result does nothing', () {
+      type('1 + 1 = < =');
+      expect(calc.currentDisplay, '0');
+      expect(history(), ['1 + 1 2']);
+
+      type('1 2 + 3 4 = <');
+      expect(calc.currentDisplay, '4');
+      type('=');
+      expect(calc.currentDisplay, '4');
+    });
+
+    test('an edited result can still be used in a new calculation', () {
+      type('1 2 + 3 4 = < + 1 =');
+      expect(calc.currentDisplay, '5');
+      expect(history().first, '4 + 1 5');
+    });
+
+    test('operators are ignored after a division by zero', () {
+      type('9 / 0 = + 2');
+      expect(calc.currentDisplay, '2');
+      type('=');
+      expect(calc.currentDisplay, '2');
+      expect(history(), ['9 / 0 NaN']);
+    });
+
+    test('removing after a division by zero resets', () {
+      type('9 / 0 = <');
+      expect(calc.currentDisplay, '0');
+      type('+ 2 =');
+      expect(calc.currentDisplay, '2');
+    });
+  });
+
   group('history', () {
     test('starts empty', () {
       expect(calc.history, isEmpty);
@@ -54,6 +144,52 @@ void main() {
       expect(calc.history, isEmpty);
     });
 
+    test('equal right after an operator does nothing', () {
+      calc.pushDigit('9');
+      calc.pushOperator('+');
+      calc.pushEqual();
+      calc.pushEqual();
+      expect(calc.currentDisplay, '9');
+      expect(calc.operationState, OperationState.ope);
+      expect(calc.history, isEmpty);
+
+      calc.pushDigit('2');
+      calc.pushEqual();
+      expect(calc.currentDisplay, '11');
+    });
+
+    test('repeated equal after an unrecorded one is not recorded', () {
+      calc.pushDigit('5');
+      calc.pushEqual();
+      calc.pushEqual();
+      expect(calc.history, isEmpty);
+    });
+
+    test('each repeated equal after a recorded one is recorded', () {
+      calc.pushDigit('1');
+      calc.pushOperator('+');
+      calc.pushDigit('1');
+      calc.pushEqual();
+      calc.pushEqual();
+      calc.pushEqual();
+      calc.pushEqual();
+      expect(calc.history.map((e) => e.encode()), [
+        '4 + 1 5',
+        '3 + 1 4',
+        '2 + 1 3',
+        '1 + 1 2',
+      ]);
+    });
+
+    test('a new calculation after an unrecorded one is recorded', () {
+      calc.pushDigit('9');
+      calc.pushEqual();
+      calc.pushOperator('+');
+      calc.pushDigit('2');
+      calc.pushEqual();
+      expect(calc.history.map((e) => e.encode()), ['9 + 2 11']);
+    });
+
     test('division by zero is recorded as NaN', () {
       calc.pushDigit('1');
       calc.pushOperator('/');
@@ -65,6 +201,7 @@ void main() {
     test('keeps at most 30 entries', () {
       calc.pushDigit('1');
       calc.pushOperator('+');
+      calc.pushDigit('1');
       for (int i = 0; i < 40; i++) {
         calc.pushEqual();
       }

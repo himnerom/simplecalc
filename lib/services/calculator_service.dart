@@ -109,11 +109,6 @@ class CalculatorService with ChangeNotifier {
   List<HistoryEntry> _history = [];
 
   void _addToHistory(String result) {
-    /// e.g. '5 =' without any operator typed, nothing worth remembering
-    if (operationState == OperationState.nb1) {
-      return;
-    }
-
     _history.insert(
       0,
       HistoryEntry(
@@ -191,6 +186,11 @@ class CalculatorService with ChangeNotifier {
   }
 
   void pushOperator(String newOperator) {
+    /// After a division by zero, wait for a new number
+    if (currentDisplay == 'NaN') {
+      return;
+    }
+
     if (operationState == OperationState.nb2) {
       pushEqual();
     } else {
@@ -204,8 +204,12 @@ class CalculatorService with ChangeNotifier {
     if (!possibleOperators.contains(operator)) {
       return;
     }
-    if (operationState == OperationState.ope) {
-      nb2 = nb1;
+
+    /// e.g. '9 =' or '9 + =': no full calculation typed (or the result was
+    /// edited), nothing to compute
+    if (operationState == OperationState.nb1 ||
+        operationState == OperationState.ope) {
+      return;
     }
 
     /// Handles nb1/0
@@ -258,8 +262,12 @@ class CalculatorService with ChangeNotifier {
   }
 
   void pushComma() {
-    if (operationState == OperationState.nb1 ||
-        operationState == OperationState.eq) {
+    /// After a result, start a fresh '0.' like a digit would
+    if (operationState == OperationState.eq) {
+      pushReset();
+    }
+
+    if (operationState == OperationState.nb1) {
       if (!nb1.contains('.')) {
         nb1 += '.';
         currentDisplay = nb1;
@@ -274,7 +282,16 @@ class CalculatorService with ChangeNotifier {
 
   void pushRemove() {
     String nb = currentDisplay;
-    if (nb.isEmpty || nb.length == 1) {
+    if (nb == 'NaN') {
+      pushReset();
+      return;
+    }
+
+    /// '-4' -> '0', not a lone '-'
+    if (nb.isEmpty ||
+        nb.length == 1 ||
+        nb == '-' ||
+        nb.length == 2 && nb[0] == '-') {
       nb = '0';
     } else if (nb.contains('e')) {
       if (nb.contains('+')) {
@@ -288,6 +305,11 @@ class CalculatorService with ChangeNotifier {
     currentDisplay = nb;
     if (operationState == OperationState.nb2) {
       nb2 = nb;
+
+      /// Second number fully deleted, back to waiting for it ('9 + 2 ⌫')
+      if (nb == '0') {
+        operationState = OperationState.ope;
+      }
     } else {
       nb1 = nb;
       operationState = OperationState.nb1;
