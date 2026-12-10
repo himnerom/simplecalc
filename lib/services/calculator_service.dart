@@ -2,7 +2,6 @@ import 'dart:async';
 
 import 'package:flutter/foundation.dart';
 import 'package:decimal/decimal.dart';
-import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 /// Enum to know the state of the operation
@@ -69,13 +68,11 @@ class CalculatorService with ChangeNotifier {
     _currentDisplay = val;
     notifyListeners();
 
-    if (kDebugMode) {
-      print('currentDisplay: $_currentDisplay');
-      print('nb1: $nb1');
-      print('nb2: $nb2');
-      print('operator: $operator');
-      print('operationState: ${operationState.toString()}');
-    }
+    debugPrint('currentDisplay: $_currentDisplay');
+    debugPrint('nb1: $nb1');
+    debugPrint('nb2: $nb2');
+    debugPrint('operator: $operator');
+    debugPrint('operationState: ${operationState.toString()}');
   }
 
   void pushDigit(String digit) {
